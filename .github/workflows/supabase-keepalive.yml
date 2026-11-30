@@ -1,0 +1,38 @@
+name: Supabase休止防止
+
+# Supabase Freeは、DBへのアクセスが1週間ないと自動で休止される。
+# 毎日1回、各アプリのDBに読み取りクエリを送って休止を防ぐ。
+# 必要なSecrets: NIHONGO_SUPABASE_URL / NIHONGO_SUPABASE_ANON_KEY /
+#                WHITE_SUPABASE_URL / WHITE_SUPABASE_ANON_KEY
+
+on:
+  schedule:
+    - cron: '17 21 * * *'  # 毎日 06:17 JST
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 日本語クリアチェッカー
+        env:
+          SUPABASE_URL: ${{ secrets.NIHONGO_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.NIHONGO_SUPABASE_ANON_KEY }}
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${SUPABASE_URL%/}/rest/v1/rewrite_examples?select=*&limit=1" \
+            -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY")
+          echo "日本語クリアチェッカー DB: $STATUS"
+          if [ "$STATUS" != "200" ]; then exit 1; fi
+
+      - name: ホワイト企業ナビ
+        if: always()
+        env:
+          SUPABASE_URL: ${{ secrets.WHITE_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.WHITE_SUPABASE_ANON_KEY }}
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${SUPABASE_URL%/}/rest/v1/analyses?select=*&limit=1" \
+            -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY")
+          echo "ホワイト企業ナビ DB: $STATUS"
+          if [ "$STATUS" != "200" ]; then exit 1; fi

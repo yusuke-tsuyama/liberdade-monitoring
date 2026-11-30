@@ -27,8 +27,9 @@ jobs:
           echo "日本語クリアチェッカー: $STATUS"
           if [ "$STATUS" != "200" ]; then exit 1; fi
 
-      - name: 財務三表ビジュアライザー
-        run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://zaimu-visualizer.vercel.app)
-          echo "財務三表ビジュアライザー: $STATUS"
-          if [ "$STATUS" != "200" ]; then exit 1; fi
+      # 2026-11-27〜 意図的に停止中（メンテナンスモード）。再開時にこのブロックのコメントを外す。
+      # - name: 財務三表ビジュアライザー
+      #   run: |
+      #     STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://zaimu-visualizer.vercel.app)
+      #     echo "財務三表ビジュアライザー: $STATUS"
+      #     if [ "$STATUS" != "200" ]; then exit 1; fi
