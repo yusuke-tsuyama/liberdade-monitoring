@@ -2,6 +2,7 @@ name: Supabase休止防止
 
 # Supabase Freeは、DBへのアクセスが1週間ないと自動で休止される。
 # 毎日1回、各アプリのDBに読み取りクエリを送って休止を防ぐ。
+# ホワイト企業ナビは書き込み(keepalive_ping関数: 1行追加＋30日超を削除)も行う。
 # 必要なSecrets: NIHONGO_SUPABASE_URL / NIHONGO_SUPABASE_ANON_KEY /
 #                WHITE_SUPABASE_URL / WHITE_SUPABASE_ANON_KEY
 
@@ -34,5 +35,12 @@ jobs:
           STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
             "${SUPABASE_URL%/}/rest/v1/analyses?select=*&limit=1" \
             -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY")
-          echo "ホワイト企業ナビ DB: $STATUS"
+          echo "ホワイト企業ナビ DB(読み取り): $STATUS"
           if [ "$STATUS" != "200" ]; then exit 1; fi
+          # 読み取りだけでは「活動あり」と見なされない場合があるため、書き込み(1行追加)も行う
+          WSTATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+            "${SUPABASE_URL%/}/rest/v1/rpc/keepalive_ping" \
+            -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Content-Type: application/json" -d '{}')
+          echo "ホワイト企業ナビ DB(書き込み): $WSTATUS"
+          if [ "$WSTATUS" != "200" ] && [ "$WSTATUS" != "204" ]; then exit 1; fi
